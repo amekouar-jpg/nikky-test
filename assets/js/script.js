@@ -119,6 +119,28 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Enhanced cart button animation
+    const cartBtn = document.getElementById('cart-btn');
+    if (cartBtn) {
+        cartBtn.addEventListener('click', function() {
+            this.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                this.style.transform = 'scale(1)';
+            }, 100);
+        });
+    }
+
+    // Enhanced favorite button animation
+    const favoriteBtn = document.getElementById('favorite-btn');
+    if (favoriteBtn) {
+        favoriteBtn.addEventListener('click', function() {
+            this.style.transform = 'scale(0.9) rotate(-15deg)';
+            setTimeout(() => {
+                this.style.transform = 'scale(1) rotate(0deg)';
+            }, 150);
+        });
+    }
+
     // Product listing (if on catalog page)
     if (document.getElementById('products-grid')) {
         renderProducts(products);
@@ -136,7 +158,166 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Cart functionality
     updateCartUI();
+
+    // Add hover sound effects simulation (visual feedback)
+    addHoverEffects();
 });
+
+// Enhanced hover effects for better UX
+function addHoverEffects() {
+    // Add subtle lift effect to all interactive elements on hover
+    const interactiveElements = document.querySelectorAll(
+        '.btn-secondary, .btn-outline, .action-btn, .tab-btn, .faq-question, .social-link'
+    );
+
+    interactiveElements.forEach(element => {
+        element.addEventListener('mouseenter', () => {
+            element.style.transform = 'translateY(-2px)';
+            element.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+        });
+
+        element.addEventListener('mouseleave', () => {
+            element.style.transform = 'translateY(0)';
+            element.style.boxShadow = '';
+        });
+
+        // Add click ripple effect
+        element.addEventListener('mousedown', (e) => {
+            const ripple = document.createElement('span');
+            ripple.className = 'ripple';
+            const rect = element.getBoundingClientRect();
+            const size = Math.max(rect.width, rect.height);
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${e.clientX - rect.left - size/2}px`;
+            ripple.style.top = `${e.clientY - rect.top - size/2}px`;
+            element.style.position = 'relative';
+            element.style.overflow = 'hidden';
+            element.appendChild(ripple);
+
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        });
+    });
+}
+
+// Enhanced cart functionality with animations
+function addToCartWithAnimation(productId) {
+    const product = products.find(p => p.id === productId);
+    if (!product) return;
+
+    const existingItem = cart.find(item => item.id === productId);
+    if (existingItem) {
+        existingItem.quantity += 1;
+    } else {
+        cart.push({ ...product, quantity: 1 });
+    }
+
+    saveCart();
+    updateCartCount();
+
+    // Animate cart icon
+    const cartIcon = document.getElementById('cart-btn');
+    if (cartIcon) {
+        cartIcon.style.animation = 'pulse 0.5s ease';
+        setTimeout(() => {
+            cartIcon.style.animation = '';
+        }, 500);
+    }
+
+    showNotification(`${product.name} ajouté au panier !`);
+
+    // Add product fly-to-cart animation
+    animateProductToCart(productId);
+}
+
+function animateProductToCart(productId) {
+    // This would animate the product image flying to cart icon
+    // For simplicity, we'll use a subtle notification instead
+    showNotification('Produit ajouté avec animation !');
+}
+
+// Update the existing addToCart function to use animations
+function addToCart(productId) {
+    addToCartWithAnimation(productId);
+}
+
+// Enhanced quantity buttons with better feedback
+function updateQuantity(productId, change) {
+    const item = cart.find(item => item.id === productId);
+    if (item) {
+        item.quantity += change;
+        if (item.quantity <= 0) {
+            removeFromCart(productId);
+        } else {
+            saveCart();
+            updateCartUI();
+
+            // Animate quantity change
+            const quantityElement = document.querySelector(`.quantity-value[data-product-id="${productId}"]`);
+            if (quantityElement) {
+                quantityElement.style.animation = 'pulse 0.3s ease';
+                setTimeout(() => {
+                    quantityElement.style.animation = '';
+                }, 300);
+            }
+        }
+    }
+}
+
+// Enhanced cart UI with better animations
+function updateCartUI() {
+    const cartItems = document.getElementById('cart-items');
+    const cartTotal = document.getElementById('cart-total');
+
+    if (!cartItems || !cartTotal) return;
+
+    if (cart.length === 0) {
+        cartItems.innerHTML = `
+            <div class="empty-cart">
+                <h3>Votre panier est vide</h3>
+                <p>Découvrez nos délicieuses friandises et ajoutez-les à votre panier !</p>
+                <a href="catalog.html" class="btn-primary">Continuer vos achats</a>
+            </div>
+        `;
+        cartTotal.textContent = "0,00 €";
+        return;
+    }
+
+    cartItems.innerHTML = cart.map((item, index) => `
+        <div class="cart-item fade-in-up" style="animation-delay: ${index * 0.1}s">
+            <div class="cart-item-image">
+                <img src="${item.image}" alt="${item.name}">
+            </div>
+            <div class="cart-item-info">
+                <h4>${item.name}</h4>
+                <p class="cart-item-price">${item.price.toFixed(2)} €</p>
+                <div class="cart-item-quantity">
+                    <button class="quantity-btn" onclick="updateQuantity(${item.id}, -1)" data-product-id="${item.id}">-</button>
+                    <span class="quantity-value" data-product-id="${item.id}">${item.quantity}</span>
+                    <button class="quantity-btn" onclick="updateQuantity(${item.id}, 1)" data-product-id="${item.id}">+</button>
+                </div>
+                <p class="cart-item-total">${(item.price * item.quantity).toFixed(2)} €</p>
+            </div>
+            <button class="cart-item-remove" onclick="removeFromCart(${item.id})" style="transition: all 0.2s ease;">&times;</button>
+        </div>
+    `).join('');
+
+    // Re-apply animations
+    const fadeElements = document.querySelectorAll('.fade-in-up');
+    fadeElements.forEach((el, index) => {
+        el.classList.add(`delay-${Math.floor(index / 3)}`);
+    });
+
+    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    cartTotal.textContent = total.toFixed(2) + " €";
+
+    // Animate total change
+    cartTotal.style.animation = 'pulse 0.5s ease';
+    setTimeout(() => {
+        cartTotal.style.animation = '';
+    }, 500);
+}
 
 // Functions
 function updateCartCount() {
